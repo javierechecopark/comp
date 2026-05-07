@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guatemala & Belize Hotel Trivia — Multiplayer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap');
+:root{--gold:#d4a017;--amber:#f5c842;--lime:#8bc34a;--forest:#2d5a3d;--cream:#fdf8ef;--dark:#0d1f18;--muted:#5a7a6a;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--dark);color:var(--cream);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 20% 80%,rgba(74,140,92,.15),transparent 50%),
+             radial-gradient(ellipse at 80% 20%,rgba(26,58,42,.3),transparent 50%);}
+#app{position:relative;z-index:1;min-height:100vh;}
+.screen{display:none;min-height:100vh;flex-direction:column;align-items:center;padding:1.5rem 1rem;}
+.screen.active{display:flex;}
+.panel{width:100%;max-width:720px;}
+.eye{font-size:.68rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);}
+.grad{font-family:'Playfair Display',serif;font-weight:900;
+  background:linear-gradient(135deg,var(--amber),var(--lime),var(--cream));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+h1.grad{font-size:clamp(1.8rem,5vw,3rem);line-height:1.1;}
+.card{background:rgba(26,58,42,.45);border:1px solid rgba(139,195,74,.15);border-radius:16px;backdrop-filter:blur(8px);}
+.card-dark{background:rgba(13,31,24,.75);border:1px solid rgba(212,160,23,.18);border-radius:12px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+  padding:.85rem 2rem;border:none;border-radius:10px;cursor:pointer;
+  font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:600;transition:all .2s;}
+.btn-p{background:linear-gradient(135deg,var(--gold),var(--amber));color:var(--dark);}
+.btn-p:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 25px rgba(212,160,23,.4);}
+.btn-s{background:rgba(74,140,92,.2);color:var(--lime);border:1px solid rgba(74,140,92,.3);}
+.btn-s:hover:not(:disabled){background:rgba(74,140,92,.35);}
+.btn-g{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,.12);}
+.btn-g:hover{color:var(--cream);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-sm{padding:.5rem 1.1rem;font-size:.85rem;}
+.btn-block{width:100%;}
+input,textarea,select{width:100%;background:rgba(13,31,24,.8);border:1px solid rgba(139,195,74,.2);
+  border-radius:10px;padding:.85rem 1rem;color:var(--cream);font-family:'DM Sans',sans-serif;
+  font-size:.95rem;outline:none;transition:border-color .2s;}
+input:focus,textarea:focus{border-color:rgba(139,195,74,.5);}
+input::placeholder,textarea::placeholder{color:var(--muted);}
+textarea{resize:vertical;line-height:1.6;}
+.lbl{display:block;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:.5rem;}
+.badge{display:inline-block;padding:.18rem .65rem;border-radius:20px;font-size:.68rem;font-weight:600;}
+.b-gold{background:rgba(212,160,23,.2);color:var(--amber);border:1px solid rgba(212,160,23,.3);}
+.b-green{background:rgba(74,140,92,.2);color:var(--lime);border:1px solid rgba(74,140,92,.3);}
+.t0{background:rgba(239,154,154,.12);color:#ef9a9a;border:1px solid rgba(239,154,154,.3);}
+.t1{background:rgba(144,202,249,.12);color:#90caf9;border:1px solid rgba(144,202,249,.3);}
+.t2{background:rgba(255,241,118,.12);color:#fff176;border:1px solid rgba(255,241,118,.3);}
+.t3{background:rgba(165,214,167,.12);color:#a5d6a7;border:1px solid rgba(165,214,167,.3);}
+.t4{background:rgba(255,171,145,.12);color:#ffab91;border:1px solid rgba(255,171,145,.3);}
+.scores{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;}
+.spill{flex:1;min-width:85px;padding:.55rem .7rem;border-radius:10px;text-align:center;font-size:.78rem;font-weight:600;}
+.spill .pts{display:block;font-family:'Playfair Display',serif;font-size:1.2rem;}
+.spill.leader{outline:2px solid var(--amber);outline-offset:2px;}
+.q-card{padding:1.6rem;width:100%;max-width:780px;}
+.q-meta{display:flex;gap:.6rem;margin-bottom:1rem;align-items:center;flex-wrap:wrap;}
+.q-text{font-family:'Playfair Display',serif;font-size:1.2rem;line-height:1.55;margin-bottom:1.5rem;}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;}
+@media(max-width:480px){.opts{grid-template-columns:1fr;}}
+.opt{display:block;width:100%;text-align:left;padding:.8rem 1rem;
+  background:rgba(13,31,24,.6);border:1px solid rgba(255,255,255,.1);border-radius:10px;
+  color:var(--cream);font-family:'DM Sans',sans-serif;font-size:.88rem;cursor:pointer;transition:all .2s;}
+.opt:hover:not(:disabled){border-color:rgba(139,195,74,.4);background:rgba(74,140,92,.15);}
+.opt.chosen{border-color:var(--amber);background:rgba(212,160,23,.12);}
+.opt.correct{background:rgba(52,168,83,.25)!important;border-color:#4caf50!important;}
+.opt.wrong{background:rgba(214,69,65,.2)!important;border-color:#e57373!important;}
+.opt:disabled{cursor:default;}
+.ol{display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;
+  border-radius:50%;background:rgba(255,255,255,.08);font-size:.7rem;font-weight:700;margin-right:.45rem;}
+/* Big countdown timer */
+.timer-wrap{position:fixed;bottom:1.25rem;right:1.25rem;z-index:10;}
+.timer-ring{position:relative;width:72px;height:72px;}
+.timer-ring svg{transform:rotate(-90deg);}
+.tbg{fill:none;stroke:rgba(255,255,255,.07);stroke-width:7;}
+.tfg{fill:none;stroke:var(--amber);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 1s linear;}
+.tnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:700;color:var(--amber);}
+.prog{width:100%;height:3px;background:rgba(255,255,255,.06);border-radius:3px;margin-bottom:1.1rem;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--forest),var(--lime));border-radius:3px;transition:width .4s;}
+/* answer status */
+.ans-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem;margin-top:.75rem;}
+.ans-cell{padding:.55rem .8rem;border-radius:8px;font-size:.75rem;font-weight:600;text-align:center;line-height:1.4;}
+.a-wait{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--muted);}
+.a-in{background:rgba(212,160,23,.12);border:1px solid rgba(212,160,23,.3);color:var(--amber);}
+.a-correct{background:rgba(52,168,83,.22);border:1px solid #4caf50;color:#81c784;}
+.a-wrong{background:rgba(214,69,65,.15);border:1px solid #e57373;color:#ef9a9a);}
+.a-timeout{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:var(--muted);}
+.fb{padding:.85rem 1.1rem;border-radius:10px;margin-bottom:.75rem;font-size:.9rem;font-weight:600;text-align:center;}
+.fb-ok{background:rgba(52,168,83,.2);color:#81c784;border:1px solid rgba(76,175,80,.3);}
+.fb-no{background:rgba(214,69,65,.15);color:#ef9a9a;border:1px solid rgba(229,115,115,.3);}
+.fb-time{background:rgba(255,152,0,.15);color:#ffcc02;border:1px solid rgba(255,193,7,.3);}
+/* pts pop */
+.pts-pop{position:fixed;top:20%;left:50%;transform:translateX(-50%);
+  background:linear-gradient(135deg,var(--forest),var(--lime));color:var(--cream);
+  padding:.5rem 1.5rem;border-radius:30px;font-weight:700;font-size:1rem;
+  animation:popIn .3s ease,fadeOut .4s ease 1.2s forwards;pointer-events:none;z-index:998;}
+@keyframes popIn{from{transform:translateX(-50%) scale(.5);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+@keyframes fadeOut{to{opacity:0}}
+/* profile */
+.prof-box{background:rgba(212,160,23,.07);border:1px solid rgba(212,160,23,.18);border-radius:10px;padding:1.2rem;margin-bottom:1.1rem;}
+.plbl{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.45rem;}
+.ptxt{font-family:'Playfair Display',serif;font-size:1.05rem;line-height:1.55;}
+.wc{font-size:.68rem;color:var(--muted);text-align:right;margin-top:.2rem;}
+.wc.over{color:#ff8a8a;}
+.grade-card{padding:.9rem;border-radius:10px;background:rgba(13,31,24,.5);margin-bottom:.65rem;}
+.grade-num{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--amber);}
+.grade-fb{font-size:.78rem;color:var(--muted);line-height:1.5;margin-top:.25rem;}
+/* halftime/results */
+.hscores{display:flex;gap:.9rem;flex-wrap:wrap;justify-content:center;margin:1.25rem 0;}
+.hcard{padding:1.1rem 1.4rem;border-radius:12px;text-align:center;min-width:110px;}
+.hcard .hn{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:var(--amber);}
+.podium{display:flex;flex-direction:column;gap:.55rem;width:100%;max-width:600px;margin:0 auto 2rem;}
+.prow{display:flex;align-items:center;gap:.9rem;padding:.9rem 1.25rem;border-radius:12px;}
+.prow.p1{background:rgba(212,160,23,.14);border:1px solid rgba(212,160,23,.3);}
+.prow.p2{background:rgba(176,190,197,.07);border:1px solid rgba(176,190,197,.2);}
+.prow.pn{background:rgba(74,140,92,.06);border:1px solid rgba(74,140,92,.14);}
+.role-cards{display:grid;grid-template-columns:1fr 1fr;gap:1rem;width:100%;max-width:540px;}
+.rcard{padding:1.6rem 1.2rem;border-radius:16px;cursor:pointer;text-align:center;transition:all .2s;border:2px solid transparent;}
+.rcard:hover{transform:translateY(-3px);}
+.rcard .ri{font-size:2.4rem;margin-bottom:.65rem;}
+.rcard h3{font-family:'Playfair Display',serif;font-size:1.15rem;margin-bottom:.35rem;}
+.rcard p{font-size:.8rem;color:var(--muted);line-height:1.5;}
+.rh{background:rgba(212,160,23,.1);border-color:rgba(212,160,23,.28);}
+.rh:hover{background:rgba(212,160,23,.18);border-color:rgba(212,160,23,.6);}
+.rp{background:rgba(74,140,92,.1);border-color:rgba(74,140,92,.28);}
+.rp:hover{background:rgba(74,140,92,.18);border-color:rgba(74,140,92,.6);}
+.rcode{font-family:'Playfair Display',serif;font-size:3.5rem;font-weight:900;letter-spacing:.15em;
+  background:linear-gradient(135deg,var(--amber),var(--lime));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-align:center;margin:.75rem 0;}
+.rcode-in{font-size:2rem;text-align:center;letter-spacing:.2em;font-weight:700;}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--lime);animation:pulse 1.2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+.cw{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden;}
+.cp{position:absolute;animation:fall linear forwards;}
+@keyframes fall{from{transform:translateY(-20px) rotate(0)}to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+.divider{border:none;border-top:1px solid rgba(139,195,74,.1);margin:1.1rem 0;}
+.center{text-align:center;}.muted{color:var(--muted);}
+.row{display:flex;gap:.7rem;align-items:center;}
+.mt1{margin-top:.5rem;}.mt2{margin-top:1rem;}.mt3{margin-top:1.5rem;}
+.mb1{margin-bottom:.5rem;}.mb2{margin-bottom:1rem;}.mb3{margin-bottom:1.5rem;}
+.fade-in{animation:fadeIn .35s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+/* scoring legend */
+.scoring-legend{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem;}
+.sleg{flex:1;min-width:80px;padding:.4rem .6rem;border-radius:8px;text-align:center;font-size:.72rem;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- LOBBY -->
+<div id="s-lobby" class="screen active">
+  <div style="text-align:center;margin-bottom:1.75rem;margin-top:1rem;">
+    <div class="eye mb1">🌿 Multiplayer Trivia</div>
+    <h1 class="grad">Guatemala & Belize<br>Hotel Trivia</h1>
+    <p class="muted mt1" style="font-size:.88rem;">30 questions · All teams answer simultaneously · Speed = more points · AI-judged profiles</p>
+  </div>
+  <div class="role-cards mb3">
+    <div class="rcard rh" onclick="chooseRole('host')">
+      <div class="ri">🎙️</div><h3>I'm the Host</h3>
+      <p>Create the room, set up teams & control pacing</p>
+    </div>
+    <div class="rcard rp" onclick="chooseRole('player')">
+      <div class="ri">🌴</div><h3>I'm a Player</h3>
+      <p>Join with a room code — answer fast to earn more points</p>
+    </div>
+  </div>
+  <p class="muted center" style="font-size:.78rem;max-width:380px;">Share this same link with everyone. Host creates the room first, players join with the 4-letter code.</p>
+</div>
+
+<!-- HOST SETUP -->
+<div id="s-host-setup" class="screen">
+  <div class="panel fade-in">
+    <div class="center mb3"><div class="eye">Host Setup</div><h1 class="grad">Create Your Room</h1></div>
+    <div class="card" style="padding:1.75rem;">
+      <div class="mb2">
+        <label class="lbl">Participant names (one per line)</label>
+        <textarea id="names-input" rows="10" placeholder="Ivan&#10;Sally&#10;JM&#10;Kianny&#10;Francisco&#10;Sindy&#10;Daniel&#10;Daniela&#10;Diana&#10;Tatiana&#10;Ashley&#10;Rosibel&#10;Nia&#10;Justin&#10;Javier"></textarea>
+      </div>
+      <div class="row mb2">
+        <label class="lbl" style="margin:0;white-space:nowrap;">Teams:</label>
+        <select id="n-teams" style="width:auto;padding:.5rem .9rem;">
+          <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+        </select>
+        <button class="btn btn-g btn-sm" onclick="previewTeams()">🔀 Randomize</button>
+      </div>
+      <div id="team-preview" style="display:none;" class="mb2"></div>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap;">
+        <button class="btn btn-s" onclick="previewTeams()">Preview Teams</button>
+        <button class="btn btn-p" id="create-btn" onclick="createRoom()" disabled>🚀 Create Room</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HOST WAITING ROOM -->
+<div id="s-host-wait" class="screen">
+  <div class="panel fade-in">
+    <div class="center mb2">
+      <div class="eye">Share this code with all players</div>
+      <div class="rcode" id="display-code">----</div>
+      <p class="muted" style="font-size:.83rem;">Everyone opens this same link and enters the code above</p>
+    </div>
+    <div class="card" style="padding:1.4rem;margin-bottom:1.25rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.9rem;">
+        <span style="font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--amber);">Teams</span>
+        <span class="muted" style="font-size:.8rem;" id="joined-count">0 joined</span>
+      </div>
+      <div id="host-teams-display"></div>
+    </div>
+    <div class="card" style="padding:1.2rem;margin-bottom:1.5rem;font-size:.83rem;color:var(--muted);line-height:1.8;">
+      <strong style="color:var(--lime);">⚡ Quick-fire (30 questions):</strong> All teams answer every question simultaneously. Everyone who answers correctly earns points — but faster answers earn more:<br>
+      <div class="scoring-legend mt1">
+        <div class="sleg" style="background:rgba(52,168,83,.2);color:#a5d6a7;border:1px solid rgba(52,168,83,.3);">0–10s<br><strong>15 pts</strong></div>
+        <div class="sleg" style="background:rgba(139,195,74,.15);color:var(--lime);border:1px solid rgba(139,195,74,.3);">10–20s<br><strong>10 pts</strong></div>
+        <div class="sleg" style="background:rgba(212,160,23,.15);color:var(--amber);border:1px solid rgba(212,160,23,.3);">20–30s<br><strong>5 pts</strong></div>
+        <div class="sleg" style="background:rgba(255,255,255,.05);color:var(--muted);border:1px solid rgba(255,255,255,.1);">Wrong / no answer<br><strong>0 pts</strong></div>
+      </div>
+      <br><strong style="color:var(--lime);">🎯 Client Profiles (10 questions):</strong> All teams write simultaneously. AI scores quality. Up to 10 pts each.
+    </div>
+    <div class="center">
+      <button class="btn btn-p" style="font-size:1rem;padding:1rem 2.5rem;" onclick="hostStartGame()">⚡ Start Game for Everyone</button>
+      <p class="muted mt1" style="font-size:.76rem;">All connected screens launch simultaneously</p>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYER JOIN -->
+<div id="s-player-join" class="screen">
+  <div class="panel fade-in" style="max-width:400px;">
+    <div class="center mb3"><div class="eye">Player</div><h1 class="grad">Join the Game</h1></div>
+    <div class="card" style="padding:1.75rem;">
+      <div class="mb2"><label class="lbl">Your Name</label><input id="p-name" type="text" placeholder="Enter your name..." maxlength="30"/></div>
+      <div class="mb2"><label class="lbl">Room Code</label><input id="p-code" class="rcode-in" type="text" placeholder="XXXX" maxlength="4" oninput="this.value=this.value.toUpperCase()"/></div>
+      <button class="btn btn-p btn-block" onclick="playerJoin()">🌴 Join Room</button>
+      <div id="join-err" style="display:none;color:#ff8a8a;font-size:.83rem;margin-top:.75rem;text-align:center;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYER WAITING -->
+<div id="s-player-wait" class="screen">
+  <div class="panel fade-in center" style="max-width:460px;">
+    <div style="font-size:3rem;margin-bottom:.75rem;">🌿</div>
+    <h2 style="font-family:'Playfair Display',serif;font-size:1.75rem;color:var(--amber);margin-bottom:.4rem;">You're in!</h2>
+    <p class="muted mb3" id="p-team-msg">You're on Team 1</p>
+    <div class="card" style="padding:1.25rem;margin-bottom:1.25rem;">
+      <p style="font-size:.85rem;color:var(--muted);">Waiting for the host to start<span id="wdots"></span></p>
+      <div style="margin-top:.75rem;display:flex;gap:.5rem;justify-content:center;">
+        <span class="dot"></span><span class="dot" style="animation-delay:.3s"></span><span class="dot" style="animation-delay:.6s"></span>
+      </div>
+    </div>
+    <div class="card" style="padding:1.2rem;text-align:left;">
+      <p class="lbl">How scoring works</p>
+      <div class="scoring-legend mt1">
+        <div class="sleg" style="background:rgba(52,168,83,.2);color:#a5d6a7;border:1px solid rgba(52,168,83,.3);">0–10s<br><strong>15 pts</strong></div>
+        <div class="sleg" style="background:rgba(139,195,74,.15);color:var(--lime);border:1px solid rgba(139,195,74,.3);">10–20s<br><strong>10 pts</strong></div>
+        <div class="sleg" style="background:rgba(212,160,23,.15);color:var(--amber);border:1px solid rgba(212,160,23,.3);">20–30s<br><strong>5 pts</strong></div>
+        <div class="sleg" style="background:rgba(255,255,255,.05);color:var(--muted);border:1px solid rgba(255,255,255,.1);">Wrong<br><strong>0 pts</strong></div>
+      </div>
+      <p style="font-size:.82rem;color:var(--muted);line-height:1.6;margin-top:.75rem;">Everyone who gets it right scores — but the faster you answer, the more points you earn. No one is locked out.</p>
+    </div>
+  </div>
+</div>
+
+<!-- QUICKFIRE -->
+<div id="s-qf" class="screen">
+  <div class="panel fade-in">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;flex-wrap:wrap;gap:.5rem;">
+      <span class="badge b-gold" id="qf-badge">⚡ Quick-fire — 30 Questions</span>
+      <span class="muted" style="font-size:.8rem;" id="qf-counter">Q 1 / 30</span>
+    </div>
+    <div class="prog mb1"><div class="prog-fill" id="qf-prog" style="width:0%"></div></div>
+    <div class="scores" id="qf-scores"></div>
+    <div class="card q-card mb2">
+      <div class="q-meta">
+        <span class="badge b-gold" id="qf-cat"></span>
+        <span class="badge b-green" id="qf-dest"></span>
+      </div>
+      <div class="q-text" id="qf-text">Loading...</div>
+      <div class="opts" id="qf-opts"></div>
+    </div>
+    <div class="card-dark" style="padding:1rem;margin-bottom:.75rem;">
+      <p class="lbl" style="margin-bottom:.4rem;">Team responses</p>
+      <div class="ans-grid" id="qf-ans-grid"></div>
+    </div>
+    <div id="qf-feedback" style="display:none;"></div>
+    <div class="center mt2" id="qf-next-area" style="display:none;">
+      <button class="btn btn-p" onclick="hostNextQ()">Next Question →</button>
+    </div>
+  </div>
+  <div class="timer-wrap">
+    <div class="timer-ring">
+      <svg width="72" height="72" viewBox="0 0 72 72">
+        <circle class="tbg" cx="36" cy="36" r="29"/>
+        <circle class="tfg" id="t-ring" cx="36" cy="36" r="29" stroke-dasharray="182" stroke-dashoffset="0"/>
+      </svg>
+      <div class="tnum" id="t-num">30</div>
+    </div>
+  </div>
+</div>
+
+<!-- HALFTIME -->
+<div id="s-half" class="screen">
+  <div class="panel fade-in center" style="max-width:580px;">
+    <div style="font-size:3rem;margin-bottom:.5rem;">🌴</div>
+    <h2 style="font-family:'Playfair Display',serif;font-size:2.5rem;
+      background:linear-gradient(135deg,var(--amber),var(--lime));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.4rem;">Halftime!</h2>
+    <p class="muted mb1">Quick-fire complete. Current standings:</p>
+    <div class="hscores" id="half-scores"></div>
+    <div class="card" style="padding:1.3rem;text-align:left;margin-bottom:1.75rem;max-width:500px;margin-left:auto;margin-right:auto;">
+      <p class="lbl">Part 2: Client Profile Matching</p>
+      <p style="font-size:.83rem;color:var(--muted);line-height:1.7;">All teams write simultaneously. Each team gets their own text box — max 200 words. AI evaluates how well your hotel recommendation fits the client. Up to 10 pts per profile.</p>
+    </div>
+    <div id="half-host-btn" style="display:none;">
+      <button class="btn btn-p" style="font-size:1rem;padding:1rem 2.5rem;" onclick="hostStartProfiles()">🎯 Start Client Profiles →</button>
+    </div>
+    <div id="half-wait" style="display:none;">
+      <p class="muted" style="font-size:.83rem;">Waiting for host to continue<span id="hdots"></span></p>
+      <div style="margin-top:.75rem;display:flex;gap:.5rem;justify-content:center;">
+        <span class="dot"></span><span class="dot" style="animation-delay:.3s"></span><span class="dot" style="animation-delay:.6s"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILES -->
+<div id="s-profiles" class="screen">
+  <div class="panel fade-in">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;flex-wrap:wrap;gap:.5rem;">
+      <span class="badge b-green">🎯 Client Profiles — All Teams Write</span>
+      <span class="muted" style="font-size:.8rem;" id="prof-counter">Profile 1 / 10</span>
+    </div>
+    <div class="prog mb1"><div class="prog-fill" id="prof-prog" style="width:0%"></div></div>
+    <div class="scores" id="prof-scores"></div>
+    <div class="card" style="padding:1.6rem;margin-bottom:1rem;">
+      <div class="prof-box">
+        <div class="plbl">Client Profile</div>
+        <div class="ptxt" id="prof-text"></div>
+      </div>
+      <div id="prof-player-area" style="display:none;">
+        <label class="lbl" id="prof-ans-label">Your Team's Answer</label>
+        <textarea id="prof-answer" rows="5" placeholder="Recommend the ideal destination + hotel. Explain why it fits this client profile. Max 200 words..." oninput="wcUpdate()"></textarea>
+        <div class="wc" id="prof-wc">0 / 200 words</div>
+        <button class="btn btn-p btn-block mt2" id="prof-submit-btn" onclick="playerSubmit()">Submit Answer</button>
+        <div id="prof-submitted" style="display:none;" class="center mt2">
+          <span class="badge b-green">✅ Submitted — waiting for AI grading...</span>
+        </div>
+        <div id="prof-my-grade" style="display:none;" class="card-dark mt2" style="padding:1rem;"></div>
+      </div>
+      <div id="prof-host-area" style="display:none;">
+        <p class="lbl mt1">Team submissions</p>
+        <div class="ans-grid" id="prof-host-grid"></div>
+        <div id="prof-grade-results" style="display:none;" class="mt2"></div>
+      </div>
+    </div>
+    <div class="center" id="prof-host-actions" style="display:none;">
+      <button class="btn btn-p" id="prof-grade-btn" onclick="hostGrade()">✨ Grade All Answers</button>
+    </div>
+    <div class="center mt2" id="prof-host-next" style="display:none;">
+      <button class="btn btn-p" onclick="hostNextProf()">Next Profile →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="s-results" class="screen">
+  <div class="panel fade-in center" style="max-width:620px;">
+    <div style="font-size:3.5rem;margin-bottom:.4rem;">🏆</div>
+    <h2 style="font-family:'Playfair Display',serif;font-size:2.4rem;
+      background:linear-gradient(135deg,var(--amber),var(--gold));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:1.75rem;" id="winner-title">Winner!</h2>
+    <div class="podium" id="podium"></div>
+    <button class="btn btn-s" onclick="location.reload()">🔄 Play Again</button>
+  </div>
+  <div class="cw" id="confetti"></div>
+</div>
+
+</div>
+<script>
+// ── DATA ──────────────────────────────────────────────
+const TNAMES=['Team 🦜','Team 🐆','Team 🌺','Team 🐊','Team 🦋'];
+const TC=['t0','t1','t2','t3','t4'];
+const TIMER_SECS=30;
+
+// Speed-based scoring: correct answer earns points based on elapsed time
+function calcPts(elapsedSecs){
+  if(elapsedSecs<=10) return 15;
+  if(elapsedSecs<=20) return 10;
+  return 5; // answered within 30s
+}
+
+const QS=[
+  // Guatemala
+  {q:"Casa Santo Domingo in Antigua was built within the ruins of what kind of institution?",opts:["A royal governor's palace","A Dominican convent","A colonial coffee estate","A military barracks"],c:1,cat:"History",dest:"Guatemala"},
+  {q:"How long is the transfer from Guatemala City's La Aurora Airport to hotels in Antigua?",opts:["15 minutes","About 1 hour","2.5 hours","30 minutes"],c:1,cat:"Logistics",dest:"Guatemala"},
+  {q:"Hotel Atitlán sits on which famous Guatemalan lake, overlooking three volcanoes?",opts:["Lake Izabal","Lake Petén Itzá","Lake Atitlán","Lake Amatitlán"],c:2,cat:"Location",dest:"Guatemala"},
+  {q:"Las Lagunas Boutique Hotel in Petén is approximately how far from Mundo Maya International Airport?",opts:["1 hour drive","30 minutes","10 minutes","45 minutes"],c:2,cat:"Logistics",dest:"Guatemala"},
+  {q:"Which UNESCO World Heritage Site is a 10-minute walk from Casa Santo Domingo?",opts:["Tikal ruins","Antigua's colonial center","Chichicastenango Market","Quiriguá"],c:1,cat:"Location",dest:"Guatemala"},
+  {q:"Hotel Atitlán is located near which main gateway town on Lake Atitlán?",opts:["San Marcos La Laguna","Santiago Atitlán","Panajachel","San Pedro La Laguna"],c:2,cat:"Location",dest:"Guatemala"},
+  {q:"Las Lagunas Boutique Hotel overlooks which lagoon in the Petén jungle?",opts:["Laguna Yaxhá","Quexil Lagoon","Lake Petén Itzá","Laguna Perdida"],c:1,cat:"Location",dest:"Guatemala"},
+  {q:"Which Francis Ford Coppola property sits on the shores of Lake Petén Itzá near Tikal?",opts:["Blancaneaux Lodge","La Lancha","Turtle Inn","Chan Chich Lodge"],c:1,cat:"Property",dest:"Guatemala"},
+  {q:"What adventure activity does Casa Santo Domingo's Cultural Park offer, with views of 3 volcanoes?",opts:["River rafting","Canopy zipline","ATV tours","Paragliding"],c:1,cat:"Activities",dest:"Guatemala"},
+  {q:"Which three Mayan sites is Las Lagunas Boutique Hotel best positioned to visit?",opts:["Tikal, Uaxactún & Yaxhá","Copán, Quiriguá & Tikal","Caracol, Lamanai & Tikal","Xunantunich, Caracol & Tikal"],c:0,cat:"Location",dest:"Guatemala"},
+  {q:"Casa Santo Domingo has how many permanent museums on its property?",opts:["Two","Four","Six","Eight"],c:2,cat:"Property",dest:"Guatemala"},
+  {q:"What type of accommodation does Las Lagunas feature in each of its suites?",opts:["A private infinity pool","A private Jacuzzi on the deck","An overwater platform","A treetop hammock"],c:1,cat:"Property",dest:"Guatemala"},
+  {q:"Hotel Atitlán was formerly a what before becoming a hotel?",opts:["A Maya ceremonial site","A working coffee plantation","A colonial church","A sugar cane estate"],c:1,cat:"History",dest:"Guatemala"},
+  {q:"Which Guatemala City hotel in our portfolio is part of the Hyatt brand?",opts:["Hotel San Carlos","Casa Santo Domingo","Hyatt Centric Guatemala City","Boluntiku Hotel"],c:2,cat:"Property",dest:"Guatemala"},
+  {q:"La Lancha, the Coppola property in Petén, sits on the shores of which lake?",opts:["Quexil Lagoon","Lake Atitlán","Lake Petén Itzá","Laguna Yaxhá"],c:2,cat:"Location",dest:"Guatemala"},
+  // Belize
+  {q:"Alaia Belize is located on which island in Belize?",opts:["Caye Caulker","Glover's Reef","Ambergris Caye","Placencia Peninsula"],c:2,cat:"Location",dest:"Belize"},
+  {q:"What is the fastest way to reach Alaia Belize from Belize City's Philip Goldson International Airport?",opts:["90-minute ferry","15-minute domestic flight","3-hour bus","45-minute helicopter"],c:1,cat:"Logistics",dest:"Belize"},
+  {q:"Ka'ana Resort in San Ignacio is the premier base for which legendary Maya cave system?",opts:["Blue Hole","Barton Creek Cave","Actun Tunichil Muknal (ATM)","Crystal Cave"],c:2,cat:"Activities",dest:"Belize"},
+  {q:"Chan Chich Lodge is world-renowned for which activity, with 375+ species recorded on property?",opts:["Scuba diving","Birdwatching","Horseback riding","Cave tubing"],c:1,cat:"Activities",dest:"Belize"},
+  {q:"Ka'ana Resort is approximately how far from the Guatemala border — making Tikal a possible day trip?",opts:["2 hours","20 minutes","1 hour","45 minutes"],c:1,cat:"Logistics",dest:"Belize"},
+  {q:"Alaia Belize features Belize's first what — an adults-only suspended pool with 360° views?",opts:["Underwater spa pavilion","Rooftop infinity pool","Overwater bungalows","Glass-bottom diving platform"],c:1,cat:"Property",dest:"Belize"},
+  {q:"The Lodge at Chaa Creek in San Ignacio sits alongside which river?",opts:["Belize River","Mopan River","Macal River","Sibun River"],c:2,cat:"Location",dest:"Belize"},
+  {q:"Cayo Espanto in Belize is marketed as what type of exclusive experience?",opts:["Rainforest treetop lodge","A fully private island resort","An overwater bungalow complex","A luxury cave hotel"],c:1,cat:"Property",dest:"Belize"},
+  {q:"Chan Chich Lodge is uniquely built on top of what?",opts:["An ancient Mayan plaza","A dormant volcanic crater","A coral atoll","A freshwater cenote"],c:0,cat:"Property",dest:"Belize"},
+  {q:"Naia Resort and Spa is located in which Belizean coastal destination?",opts:["Ambergris Caye","Hopkins Village","San Ignacio","Placencia"],c:3,cat:"Location",dest:"Belize"},
+  {q:"Which of our Belize properties is part of the Hilton portfolio and located in the Cayo district jungle?",opts:["Alaia Belize","Gaia River Lodge","Itz'ana Belize","Ka'ana Resort"],c:1,cat:"Property",dest:"Belize"},
+  {q:"Copal Tree Lodge is located in which remote Belizean district?",opts:["Cayo","Stann Creek","Toledo / Punta Gorda","Orange Walk"],c:2,cat:"Location",dest:"Belize"},
+  {q:"Blancaneaux Lodge in Belize is owned by which famous film director?",opts:["Steven Spielberg","Francis Ford Coppola","James Cameron","Martin Scorsese"],c:1,cat:"Property",dest:"Belize"},
+  {q:"Which Belize property sits on Glover's Reef Atoll, a UNESCO World Heritage Site?",opts:["Cayo Espanto","Ray Caye Island Resort","Manta Island Resort","Prana Maya Resort"],c:2,cat:"Location",dest:"Belize"},
+  {q:"The Actun Tunichil Muknal (ATM) cave tour organized from Ka'ana Resort involves crossing how many rivers on foot before entering the cave?",opts:["One river","Two rivers","Three rivers","Four rivers"],c:2,cat:"Activities",dest:"Belize"},
+];
+
+const PROFILES=[
+  "A honeymooning couple seeking a romantic, intimate escape with stunning natural scenery, luxury spa, and candlelit dining. They love history and culture but want total seclusion. Budget is no concern.",
+  "A family of five (children aged 6, 9 & 14) seeking adventure and education — archaeology, animals, outdoor activities. They need connecting rooms or a villa and want easy logistics with minimal transfers.",
+  "A serious birdwatcher traveling solo. They want maximum biodiversity, expert naturalist guides, and remote jungle surroundings. Luxury is secondary to wildlife encounter quality.",
+  "A group of six friends who love diving and snorkeling, want beach-bar vibes, and a lively social scene. Multiple dining options, pools, and easy Barrier Reef access are essential.",
+  "A couple on their 25th anniversary who are history buffs wanting to walk in the footsteps of the ancient Maya. A luxurious base, excellent guides, fine dining, and spa access are all important.",
+  "A solo wellness traveler seeking yoga, spiritual calm, lake or natural surroundings, healthy cuisine, and mindfulness. Prefers smaller boutique properties. Budget is moderate.",
+  "A corporate group of 12 executives on a team-building incentive trip. They need meeting space, premium rooms, excellent food, and group activities like zip-lining, culinary experiences, or boat tours.",
+  "An adventurous couple wanting it all: zip-lining, cave tubing, Mayan ruins, rainforest hikes, and river kayaking — all from one boutique jungle lodge with expert guides.",
+  "A luxury traveler wanting total exclusivity — ultra-private island or beach, butler service, world-class cuisine. Celebrating a milestone birthday. Wants something truly unique.",
+  "A multi-generational family with elderly grandparents and young grandchildren (mixed mobility). Needs easy access, on-site amenities, cultural richness, spa, and historical charm. Nothing too remote."
+];
+
+// ── STATE ─────────────────────────────────────────────
+let G={
+  role:null,roomCode:null,myName:null,myTeamIdx:null,
+  teams:[],scores:[],
+  currentQ:0,currentProf:0,
+  timerIv:null,pollIv:null,
+  qStart:null,
+  myAnsweredQ:-1,  // last Q index this player answered (to prevent double submit)
+};
+let lastPhase=null,lastQ=-1,lastProf=-1,revealDone=false;
+
+// ── SCREENS ───────────────────────────────────────────
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('s-'+id)?.classList.add('active');}
+
+// ── STORAGE ───────────────────────────────────────────
+async function ss(k,v){try{await window.storage.set(k,JSON.stringify(v),true);}catch(e){}}
+async function sg(k){try{const r=await window.storage.get(k,true);return r?JSON.parse(r.value):null;}catch(e){return null;}}
+function rk(s){return`htgb3-${G.roomCode}-${s}`;}
+
+// ── LOBBY ─────────────────────────────────────────────
+function chooseRole(r){G.role=r;show(r==='host'?'host-setup':'player-join');}
+
+// ── HOST SETUP ────────────────────────────────────────
+function previewTeams(){
+  const names=document.getElementById('names-input').value.split('\n').map(n=>n.trim()).filter(Boolean);
+  if(names.length<2){alert('Enter at least 2 names.');return;}
+  const n=parseInt(document.getElementById('n-teams').value);
+  const sh=[...names].sort(()=>Math.random()-.5);
+  G.teams=Array.from({length:n},(_,i)=>({name:TNAMES[i],members:[]}));
+  sh.forEach((nm,i)=>G.teams[i%n].members.push(nm));
+  G.scores=G.teams.map(()=>({quickfire:0,profiles:0}));
+  const el=document.getElementById('team-preview');
+  el.style.display='block';
+  el.innerHTML='<div style="display:flex;gap:.6rem;flex-wrap:wrap;">'+
+    G.teams.map((t,i)=>`<div class="card-dark" style="padding:.75rem 1rem;flex:1;min-width:110px;">
+      <div class="${TC[i]}" style="font-size:.72rem;font-weight:600;margin-bottom:.35rem;display:inline-block;padding:.15rem .6rem;border-radius:10px;">${t.name}</div>
+      ${t.members.map(m=>`<div style="font-size:.76rem;color:var(--muted);">• ${m}</div>`).join('')}
+    </div>`).join('')+'</div>';
+  document.getElementById('create-btn').disabled=false;
+}
+
+async function createRoom(){
+  const code=Math.random().toString(36).substring(2,6).toUpperCase();
+  G.roomCode=code;
+  await ss(rk('state'),{
+    phase:'waiting',teams:G.teams,scores:G.scores,
+    currentQ:0,currentProf:0,
+    qAnswers:{},   // teamIdx -> {chosen, correct, pts, elapsed}
+    profAnswers:{},
+    timerStart:null,revealed:false
+  });
+  document.getElementById('display-code').textContent=code;
+  renderHostWaitTeams();
+  show('host-wait');
+  G.pollIv=setInterval(async()=>{
+    const st=await sg(rk('state'));if(!st)return;
+    const tot=st.teams.reduce((s,t)=>s+t.members.length,0);
+    const el=document.getElementById('joined-count');if(el)el.textContent=`${tot} joined`;
+  },1500);
+}
+
+function renderHostWaitTeams(){
+  document.getElementById('host-teams-display').innerHTML=
+    G.teams.map((t,i)=>`<div style="margin-bottom:.65rem;">
+      <span class="${TC[i]}" style="font-size:.75rem;font-weight:600;display:inline-block;padding:.15rem .7rem;border-radius:12px;margin-bottom:.3rem;">${t.name}</span>
+      <div style="display:flex;flex-wrap:wrap;gap:.35rem;padding-left:.4rem;">
+        ${t.members.map(m=>`<span style="font-size:.75rem;color:var(--muted);background:rgba(255,255,255,.04);padding:.1rem .45rem;border-radius:5px;">${m}</span>`).join('')}
+      </div></div>`).join('');
+}
+
+// ── PLAYER JOIN ───────────────────────────────────────
+async function playerJoin(){
+  const name=document.getElementById('p-name').value.trim();
+  const code=document.getElementById('p-code').value.trim().toUpperCase();
+  if(!name){showErr('Enter your name.');return;}
+  if(code.length!==4){showErr('Enter the 4-letter room code.');return;}
+  G.roomCode=code;G.myName=name;
+  const st=await sg(rk('state'));
+  if(!st){showErr('Room not found. Check the code.');return;}
+  if(st.phase!=='waiting'){showErr('Game already in progress.');return;}
+  G.teams=st.teams;G.scores=st.scores;
+  let found=false;
+  G.teams.forEach((t,i)=>{if(t.members.includes(name)){G.myTeamIdx=i;found=true;}});
+  if(!found){
+    let min=Infinity,idx=0;
+    G.teams.forEach((t,i)=>{if(t.members.length<min){min=t.members.length;idx=i;}});
+    G.myTeamIdx=idx;G.teams[idx].members.push(name);
+    const s2=await sg(rk('state'));if(s2){s2.teams=G.teams;await ss(rk('state'),s2);}
+  }
+  document.getElementById('p-team-msg').textContent=`You're on ${G.teams[G.myTeamIdx].name}`;
+  show('player-wait');animDots('wdots');
+  G.pollIv=setInterval(playerPoll,1200);
+}
+function showErr(m){const e=document.getElementById('join-err');e.style.display='block';e.textContent=m;}
+
+// ── HOST START GAME ───────────────────────────────────
+async function hostStartGame(){
+  clearInterval(G.pollIv);
+  const st=await sg(rk('state'));
+  st.phase='qf';st.currentQ=0;st.qAnswers={};st.revealed=false;st.timerStart=Date.now();
+  await ss(rk('state'),st);
+  G.currentQ=0;G.scores=st.scores;G.teams=st.teams;
+  revealDone=false;
+  show('qf');
+  document.getElementById('qf-badge').textContent='⚡ Quick-fire — Host Panel';
+  renderQF(st);
+  startTimer(TIMER_SECS,st.timerStart,true);
+  G.pollIv=setInterval(hostQFPoll,800);
+}
+
+// ── RENDER QF ─────────────────────────────────────────
+function renderQF(st){
+  const q=QS[st.currentQ];
+  document.getElementById('qf-counter').textContent=`Q ${st.currentQ+1} / ${QS.length}`;
+  document.getElementById('qf-prog').style.width=`${(st.currentQ/QS.length)*100}%`;
+  document.getElementById('qf-cat').textContent=q.cat;
+  document.getElementById('qf-dest').textContent=q.dest;
+  document.getElementById('qf-text').textContent=q.q;
+  document.getElementById('qf-feedback').style.display='none';
+  document.getElementById('qf-next-area').style.display='none';
+  const letters=['A','B','C','D'];
+  const isHost=G.role==='host';
+  const alreadyAnswered=G.myAnsweredQ===st.currentQ;
+  document.getElementById('qf-opts').innerHTML=q.opts.map((o,i)=>`
+    <button class="opt" id="opt-${i}" onclick="submitQFAnswer(${i})"
+      ${isHost||alreadyAnswered?'disabled':''}>
+      <span class="ol">${letters[i]}</span>${o}
+    </button>`).join('');
+  renderAnsGrid(st);
+  renderScores('qf-scores',st.scores);
+}
+
+// ── HOST QF POLL ──────────────────────────────────────
+async function hostQFPoll(){
+  const st=await sg(rk('state'));
+  if(!st||st.phase!=='qf')return;
+  G.scores=st.scores;
+  renderAnsGrid(st);
+  renderScores('qf-scores',st.scores);
+  if(st.revealed&&!revealDone) showReveal(st);
+}
+
+// ── PLAYER POLL ───────────────────────────────────────
+async function playerPoll(){
+  const st=await sg(rk('state'));if(!st)return;
+  G.teams=st.teams;G.scores=st.scores;
+
+  if(st.phase!==lastPhase){
+    lastPhase=st.phase;revealDone=false;
+    if(st.phase==='qf'){
+      G.currentQ=st.currentQ;lastQ=st.currentQ;G.myAnsweredQ=-1;
+      show('qf');
+      document.getElementById('qf-badge').textContent='⚡ Quick-fire — Answer Fast!';
+      renderQF(st);startTimer(TIMER_SECS,st.timerStart,false);
+    }
+    if(st.phase==='half'){clearInterval(G.timerIv);renderHalf(st,'player');show('half');animDots('hdots');}
+    if(st.phase==='profiles'){
+      G.currentProf=st.currentProf;lastProf=st.currentProf;
+      show('profiles');renderProf(st,'player');
+    }
+    if(st.phase==='results'){showResults(st);}
+    return;
+  }
+
+  if(st.phase==='qf'){
+    renderAnsGrid(st);renderScores('qf-scores',st.scores);
+    if(st.currentQ!==lastQ){
+      lastQ=st.currentQ;G.currentQ=st.currentQ;G.myAnsweredQ=-1;revealDone=false;
+      renderQF(st);startTimer(TIMER_SECS,st.timerStart,false);
+    }
+    if(st.revealed&&!revealDone) showReveal(st);
+  }
+  if(st.phase==='profiles'){
+    renderScores('prof-scores',st.scores);
+    if(st.currentProf!==lastProf){
+      lastProf=st.currentProf;G.currentProf=st.currentProf;
+      renderProf(st,'player');
+    }
+    const myAns=st.profAnswers?.[st.currentProf]?.[G.myTeamIdx];
+    if(myAns?.score!==undefined) showMyGrade(myAns);
+    renderProfHostGrid(st);
+  }
+}
+
+// ── PLAYER: SUBMIT QF ─────────────────────────────────
+async function submitQFAnswer(idx){
+  if(G.myAnsweredQ===G.currentQ)return; // already answered this question
+  G.myAnsweredQ=G.currentQ;
+
+  const q=QS[G.currentQ];
+  const correct=idx===q.c;
+  const elapsed=(Date.now()-G.qStart)/1000;
+  const pts=correct?calcPts(elapsed):0;
+
+  // Disable all buttons, mark chosen
+  document.querySelectorAll('#s-qf .opt').forEach(b=>b.disabled=true);
+  document.getElementById(`opt-${idx}`)?.classList.add('chosen');
+
+  // Immediate local feedback
+  const fb=document.getElementById('qf-feedback');
+  fb.style.display='block';
+  if(correct){
+    fb.innerHTML=`<div class="fb fb-ok">✅ Correct! +${pts} pts for ${G.teams[G.myTeamIdx].name} (answered in ${Math.round(elapsed)}s)</div>`;
+    const pop=document.createElement('div');pop.className='pts-pop';
+    pop.textContent=`+${pts} pts`;document.body.appendChild(pop);
+    setTimeout(()=>pop.remove(),1700);
+  } else {
+    fb.innerHTML=`<div class="fb fb-no">❌ Not quite — correct answer highlighted after everyone answers</div>`;
+  }
+
+  // Update scores and persist
+  if(pts>0) G.scores[G.myTeamIdx].quickfire+=pts;
+  const st=await sg(rk('state'));
+  if(st){
+    if(!st.qAnswers)st.qAnswers={};
+    if(!st.qAnswers[G.myTeamIdx]){ // only write once per team per question
+      st.qAnswers[G.myTeamIdx]={chosen:idx,correct,pts,elapsed:Math.round(elapsed)};
+      st.scores=G.scores;
+      // Auto-reveal when all teams have answered
+      if(G.teams.every((_,i)=>st.qAnswers[i]!==undefined)) st.revealed=true;
+      await ss(rk('state'),st);
+    }
+  }
+  renderScores('qf-scores',G.scores);
+}
+
+// ── REVEAL ────────────────────────────────────────────
+function showReveal(st){
+  revealDone=true;
+  const q=QS[st.currentQ];
+  // Show correct/wrong on all buttons
+  document.querySelectorAll('#s-qf .opt').forEach((b,i)=>{
+    b.disabled=true;
+    if(i===q.c) b.classList.add('correct');
+    else if(b.classList.contains('chosen')) b.classList.add('wrong');
+  });
+  // Build summary of all team results
+  const summaryParts=G.teams.map((t,i)=>{
+    const a=st.qAnswers?.[i];
+    if(!a) return`${t.name}: no answer`;
+    return a.correct?`${t.name} ✅ +${a.pts} (${a.elapsed}s)`:`${t.name} ❌`;
+  });
+  const fb=document.getElementById('qf-feedback');
+  if(!fb.querySelector('.fb')){
+    fb.style.display='block';
+    const anyCorrect=G.teams.some((_,i)=>st.qAnswers?.[i]?.correct);
+    fb.innerHTML=anyCorrect
+      ?`<div class="fb fb-ok">✅ Correct: "${q.opts[q.c]}" — ${summaryParts.join(' · ')}</div>`
+      :`<div class="fb fb-time">⏱ Time's up! Correct: "${q.opts[q.c]}" — ${summaryParts.join(' · ')}</div>`;
+  }
+  if(G.role==='host') document.getElementById('qf-next-area').style.display='block';
+}
+
+// ── HOST NEXT Q ───────────────────────────────────────
+async function hostNextQ(){
+  clearInterval(G.timerIv);revealDone=false;
+  G.currentQ++;
+  const st=await sg(rk('state'));
+  if(G.currentQ>=QS.length){
+    st.phase='half';st.scores=G.scores;await ss(rk('state'),st);
+    clearInterval(G.pollIv);renderHalf(st,'host');show('half');
+  } else {
+    st.currentQ=G.currentQ;st.qAnswers={};st.revealed=false;st.timerStart=Date.now();
+    await ss(rk('state'),st);
+    renderQF(st);startTimer(TIMER_SECS,st.timerStart,true);
+  }
+}
+
+// ── TIMER ─────────────────────────────────────────────
+function startTimer(secs,timerStart,isHost){
+  clearInterval(G.timerIv);
+  G.qStart=timerStart||Date.now();
+  const elapsed=timerStart?Math.floor((Date.now()-timerStart)/1000):0;
+  let t=Math.max(0,secs-elapsed);
+  updateTimerUI(t);
+  G.timerIv=setInterval(async()=>{
+    t--;updateTimerUI(t);
+    if(t<=0){
+      clearInterval(G.timerIv);
+      if(isHost){
+        const st=await sg(rk('state'));
+        if(st&&!st.revealed){st.revealed=true;await ss(rk('state'),st);}
+        showReveal(st||{currentQ:G.currentQ,qAnswers:{}});
+        document.getElementById('qf-next-area').style.display='block';
+      }
+    }
+  },1000);
+}
+
+function updateTimerUI(t){
+  const ring=document.getElementById('t-ring'),num=document.getElementById('t-num');
+  if(!ring||!num)return;
+  const circ=182,off=circ-(t/TIMER_SECS)*circ;
+  ring.style.strokeDashoffset=off;
+  const c=t>15?'#f5c842':t>7?'#ff9800':'#ef5350';
+  ring.style.stroke=c;num.style.color=c;num.textContent=t;
+}
+
+// ── ANS GRID ──────────────────────────────────────────
+function renderAnsGrid(st){
+  const el=document.getElementById('qf-ans-grid');if(!el)return;
+  el.innerHTML=G.teams.map((t,i)=>{
+    const a=st.qAnswers?.[i];
+    if(!a) return`<div class="ans-cell a-wait">${t.name}<br>⏳ thinking...</div>`;
+    if(st.revealed){
+      if(a.correct) return`<div class="ans-cell a-correct">${t.name}<br>✅ +${a.pts} pts<br><span style="font-size:.68rem;opacity:.8;">${a.elapsed}s</span></div>`;
+      return`<div class="ans-cell a-wrong">${t.name}<br>❌ 0 pts</div>`;
+    }
+    return`<div class="ans-cell a-in">${t.name}<br>✅ answered</div>`;
+  }).join('');
+}
+
+// ── HALFTIME ──────────────────────────────────────────
+function renderHalf(st,role){
+  document.getElementById('half-scores').innerHTML=
+    G.teams.map((t,i)=>`<div class="hcard card-dark">
+      <div class="${TC[i]}" style="font-size:.72rem;font-weight:600;display:inline-block;padding:.12rem .6rem;border-radius:10px;margin-bottom:.35rem;">${t.name}</div>
+      <div class="hn">${st.scores[i]?.quickfire||0}</div>
+      <div style="font-size:.7rem;color:var(--muted);">pts</div>
+    </div>`).join('');
+  document.getElementById('half-host-btn').style.display=role==='host'?'block':'none';
+  document.getElementById('half-wait').style.display=role==='player'?'block':'none';
+}
+
+// ── HOST START PROFILES ───────────────────────────────
+async function hostStartProfiles(){
+  const st=await sg(rk('state'));
+  st.phase='profiles';st.currentProf=0;st.profAnswers={};await ss(rk('state'),st);
+  G.currentProf=0;show('profiles');renderProf(st,'host');
+  G.pollIv=setInterval(async()=>{
+    const s=await sg(rk('state'));if(!s)return;
+    G.scores=s.scores;renderScores('prof-scores',s.scores);renderProfHostGrid(s);
+  },1200);
+}
+
+// ── PROFILES ──────────────────────────────────────────
+function renderProf(st,role){
+  document.getElementById('prof-counter').textContent=`Profile ${st.currentProf+1} / ${PROFILES.length}`;
+  document.getElementById('prof-prog').style.width=`${(st.currentProf/PROFILES.length)*100}%`;
+  document.getElementById('prof-text').textContent=PROFILES[st.currentProf];
+  document.getElementById('prof-grade-results').style.display='none';
+  document.getElementById('prof-host-next').style.display='none';
+  if(role==='host'){
+    document.getElementById('prof-player-area').style.display='none';
+    document.getElementById('prof-host-area').style.display='block';
+    document.getElementById('prof-host-actions').style.display='block';
+    document.getElementById('prof-grade-btn').disabled=false;
+    renderProfHostGrid(st);
+  } else {
+    document.getElementById('prof-host-area').style.display='none';
+    document.getElementById('prof-player-area').style.display='block';
+    document.getElementById('prof-answer').value='';
+    document.getElementById('prof-wc').textContent='0 / 200 words';
+    document.getElementById('prof-wc').className='wc';
+    document.getElementById('prof-submit-btn').style.display='block';
+    document.getElementById('prof-submitted').style.display='none';
+    const mg=document.getElementById('prof-my-grade');mg.style.display='none';mg.dataset.shown='';
+    document.getElementById('prof-host-actions').style.display='none';
+    document.getElementById('prof-ans-label').textContent=`${G.teams[G.myTeamIdx]?.name||'Your Team'}'s Answer`;
+  }
+  renderScores('prof-scores',st.scores);
+}
+
+function renderProfHostGrid(st){
+  const el=document.getElementById('prof-host-grid');if(!el)return;
+  const ans=st.profAnswers?.[st.currentProf]||{};
+  el.innerHTML=G.teams.map((t,i)=>`
+    <div class="ans-cell ${ans[i]?'a-in':'a-wait'}">
+      ${t.name}<br>${ans[i]?'✅ submitted':'⏳ writing...'}
+    </div>`).join('');
+}
+
+function wcUpdate(){
+  const ta=document.getElementById('prof-answer');
+  const w=ta.value.trim()?ta.value.trim().split(/\s+/).length:0;
+  const el=document.getElementById('prof-wc');
+  el.textContent=`${w} / 200 words`;el.className='wc'+(w>200?' over':'');
+}
+
+async function playerSubmit(){
+  const text=document.getElementById('prof-answer').value.trim();
+  const w=text?text.split(/\s+/).length:0;
+  if(w>200){alert('Please shorten to 200 words or fewer.');return;}
+  document.getElementById('prof-submit-btn').style.display='none';
+  document.getElementById('prof-submitted').style.display='block';
+  const st=await sg(rk('state'));
+  if(st){
+    if(!st.profAnswers)st.profAnswers={};
+    if(!st.profAnswers[G.currentProf])st.profAnswers[G.currentProf]={};
+    st.profAnswers[G.currentProf][G.myTeamIdx]={text};
+    await ss(rk('state'),st);
+  }
+}
+
+function showMyGrade(ans){
+  const el=document.getElementById('prof-my-grade');
+  if(el.dataset.shown==='1')return;el.dataset.shown='1';
+  el.style.display='block';el.style.padding='1rem';
+  el.innerHTML=`<div style="display:flex;gap:.75rem;align-items:flex-start;">
+    <div class="grade-num">${ans.score}/10</div>
+    <div class="grade-fb">${ans.feedback}</div>
+  </div>`;
+  document.getElementById('prof-submitted').innerHTML='<span class="badge b-green">✅ Graded! Waiting for next profile...</span>';
+}
+
+// ── HOST GRADE ────────────────────────────────────────
+async function hostGrade(){
+  document.getElementById('prof-grade-btn').disabled=true;
+  document.getElementById('prof-host-actions').style.display='none';
+  const res=document.getElementById('prof-grade-results');
+  res.style.display='block';
+  res.innerHTML='<div style="text-align:center;padding:1rem;color:var(--muted);">🤖 AI grading all team answers...</div>';
+  const st=await sg(rk('state'));
+  const answers=st?.profAnswers?.[G.currentProf]||{};
+  const grades=await Promise.all(G.teams.map((_,i)=>gradeAnswer(PROFILES[G.currentProf],answers[i]?.text||'')));
+  res.innerHTML=G.teams.map((t,i)=>`
+    <div class="grade-card ${TC[i]}" style="margin-bottom:.6rem;">
+      <div style="font-size:.73rem;font-weight:600;margin-bottom:.35rem;">${t.name}</div>
+      <div style="font-size:.8rem;color:var(--muted);font-style:italic;margin-bottom:.5rem;">"${(answers[i]?.text||'No answer').substring(0,110)}${(answers[i]?.text||'').length>110?'...':''}"</div>
+      <div style="display:flex;gap:.65rem;align-items:flex-start;">
+        <div class="grade-num">${grades[i].score}/10</div>
+        <div class="grade-fb">${grades[i].feedback}</div>
+      </div>
+    </div>`).join('');
+  grades.forEach((g,i)=>{G.scores[i].profiles+=g.score;});
+  const s2=await sg(rk('state'));
+  s2.scores=G.scores;
+  if(!s2.profAnswers)s2.profAnswers={};
+  if(!s2.profAnswers[G.currentProf])s2.profAnswers[G.currentProf]={};
+  grades.forEach((g,i)=>{
+    if(!s2.profAnswers[G.currentProf][i])s2.profAnswers[G.currentProf][i]={};
+    s2.profAnswers[G.currentProf][i].score=g.score;
+    s2.profAnswers[G.currentProf][i].feedback=g.feedback;
+  });
+  await ss(rk('state'),s2);
+  document.getElementById('prof-host-next').style.display='block';
+  renderScores('prof-scores',G.scores);
+}
+
+async function hostNextProf(){
+  G.currentProf++;
+  const st=await sg(rk('state'));
+  if(G.currentProf>=PROFILES.length){
+    st.phase='results';st.scores=G.scores;await ss(rk('state'),st);showResults(st);
+  } else {
+    st.currentProf=G.currentProf;await ss(rk('state'),st);renderProf(st,'host');
+  }
+}
+
+// ── AI GRADING ────────────────────────────────────────
+async function gradeAnswer(profile,answer){
+  if(!answer||answer.length<5)return{score:0,feedback:"No answer provided."};
+  if(answer.trim().split(/\s+/).length>220)return{score:0,feedback:"Exceeded 200-word limit."};
+  const prompt=`You are an expert travel advisor grading a hotel trivia game answer about Guatemala and Belize properties.
+Client Profile: "${profile}"
+Team Answer: "${answer}"
+Available hotels — Guatemala: Antigua (Casa Santo Domingo, Villa Bokéh, El Convento, San Rafael Hotel, Posada Del Angel, Villa Las Mil Flores); Guatemala City (Hyatt Centric, Hotel San Carlos); Lake Atitlán (Hotel Atitlán, Casa Palopo, Casa Prana); Petén (Las Lagunas Boutique Hotel, La Lancha, Boluntiku Hotel). Belize: Ambergris Caye (Alaia Belize, Matachica Resort, Las Terrazas, Cayo Espanto); Placencia (Naia Resort, Itz'ana, Turtle Inn, Ray Caye, Prana Maya, Sirenian Bay, Blue Reef); San Ignacio (Ka'ana Resort, Gaia River Lodge, Hidden Valley Inn, Blancaneaux Lodge, The Lodge at Chaa Creek, Sweet Songs Lodge, The Banks); Hopkins (Lodge at Jaguar Reef, Almond Beach); Punta Gorda (Copal Tree Lodge); Cayo (Rainforest Lodge at Sleeping Giant); Caye Caulker (Blu Zen, The Bohemian); Glover's Reef (Manta Island Resort); Gallon Jug (Chan Chich Lodge).
+Score 0–10: hotel/destination fit (5pts) + quality of reasoning (3pts) + specific features cited (2pts).
+Respond ONLY with valid JSON: {"score":7,"feedback":"One or two sentence evaluation."}`;
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:200,
+        messages:[{role:"user",content:prompt}]})});
+    const data=await res.json();
+    const txt=data.content?.map(c=>c.text||'').join('')||'';
+    const parsed=JSON.parse(txt.replace(/```json|```/g,'').trim());
+    return{score:Math.min(10,Math.max(0,Math.round(parsed.score))),feedback:parsed.feedback};
+  }catch(e){
+    const lower=answer.toLowerCase();let s=0;
+    if(['hotel','resort','lodge','casa','villa','alaia',"ka'ana",'chan chich','las lagunas','atitlan'].some(h=>lower.includes(h)))s+=4;
+    if(['antigua','belize','guatemala','atitlan','tikal','ambergris','placencia','san ignacio'].some(d=>lower.includes(d)))s+=3;
+    const w=answer.trim().split(/\s+/).length;if(w>50)s+=2;if(w>100)s+=1;
+    return{score:Math.min(10,s),feedback:"Auto-graded: points for hotel mention, destination, and answer depth."};
+  }
+}
+
+// ── RESULTS ───────────────────────────────────────────
+function showResults(st){
+  clearInterval(G.pollIv);clearInterval(G.timerIv);
+  const ranked=G.teams.map((t,i)=>({name:t.name,tc:TC[i],
+    qf:st.scores[i]?.quickfire||0,prof:st.scores[i]?.profiles||0,
+    total:(st.scores[i]?.quickfire||0)+(st.scores[i]?.profiles||0)}))
+    .sort((a,b)=>b.total-a.total);
+  document.getElementById('winner-title').textContent=`${ranked[0].name} Wins! 🎉`;
+  document.getElementById('podium').innerHTML=ranked.map((t,i)=>`
+    <div class="prow ${i===0?'p1':i===1?'p2':'pn'}">
+      <div style="font-family:'Playfair Display',serif;font-size:1.4rem;min-width:30px;">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]}</div>
+      <div style="flex:1;"><span class="${t.tc}" style="font-weight:600;display:inline-block;padding:.15rem .7rem;border-radius:10px;">${t.name}</span></div>
+      <div style="font-size:.76rem;color:var(--muted);">⚡${t.qf} + 🎯${t.prof}</div>
+      <div style="font-family:'Playfair Display',serif;font-size:1.35rem;color:var(--amber);min-width:55px;text-align:right;">${t.total}pts</div>
+    </div>`).join('');
+  show('results');launchConfetti();
+}
+
+// ── SCOREBOARD ────────────────────────────────────────
+function renderScores(id,scores){
+  const el=document.getElementById(id);if(!el)return;
+  const max=Math.max(...G.teams.map((_,i)=>(scores[i]?.quickfire||0)+(scores[i]?.profiles||0)));
+  el.innerHTML=G.teams.map((t,i)=>{
+    const tot=(scores[i]?.quickfire||0)+(scores[i]?.profiles||0);
+    return`<div class="spill ${TC[i]}${tot===max&&tot>0?' leader':''}">
+      ${t.name}<span class="pts">${tot}</span></div>`;
+  }).join('');
+}
+
+// ── CONFETTI ──────────────────────────────────────────
+function launchConfetti(){
+  const c=document.getElementById('confetti');
+  const cols=['#f5c842','#8bc34a','#ef9a9a','#90caf9','#fff176','#ffab91'];
+  for(let i=0;i<70;i++){
+    const p=document.createElement('div');p.className='cp';
+    p.style.cssText=`left:${Math.random()*100}vw;width:${Math.random()*10+5}px;height:${Math.random()*10+5}px;background:${cols[~~(Math.random()*cols.length)]};border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${Math.random()*2+2}s;animation-delay:${Math.random()*2}s;`;
+    c.appendChild(p);
+  }
+}
+
+// ── UTILS ─────────────────────────────────────────────
+function animDots(id){
+  const el=document.getElementById(id);if(!el)return;
+  let d=0;setInterval(()=>{el.textContent=['.','..','...'][d++%3];},550);
+}
+</script>
+</body>
+</html>
